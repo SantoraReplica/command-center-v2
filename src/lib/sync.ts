@@ -1,5 +1,5 @@
 import { db } from './db';
-import { notion, queryDatabase } from './notion';
+import { queryDatabase, updatePage } from './notion';
 
 const NOTION_TASKS_DB = process.env.NOTION_TASKS_DB_ID;
 
@@ -67,12 +67,9 @@ export async function syncToNotion(cardId: string) {
   const card = db.prepare('SELECT * FROM kanban_cards WHERE id = ?').get(cardId) as any;
   if (!card || !card.notion_page_id) return;
 
-  await notion.pages.update({
-    page_id: card.notion_page_id,
-    properties: {
-      Status: {
-        select: { name: card.column.replace('-', ' ') }
-      }
+  await updatePage(card.notion_page_id, {
+    Status: {
+      select: { name: card.column.replace('-', ' ') }
     }
   });
 }
