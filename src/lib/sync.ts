@@ -1,5 +1,5 @@
 import { db } from './db';
-import { notion } from './notion';
+import { notion, queryDatabase } from './notion';
 
 const NOTION_TASKS_DB = process.env.NOTION_TASKS_DB_ID;
 
@@ -9,11 +9,10 @@ export async function syncFromNotion() {
     return;
   }
 
-  const response = await notion.databases.query({
-    database_id: NOTION_TASKS_DB,
-  });
+  const response = await queryDatabase(NOTION_TASKS_DB);
 
   for (const page of response.results) {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const properties = page.properties as any;
     
     const card = {
@@ -54,7 +53,8 @@ export async function syncFromNotion() {
 }
 
 export async function syncToNotion(cardId: string) {
-  const card = db.prepare('SELECT * FROM kanban_cards WHERE id = ?').get(cardId);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const card = db.prepare('SELECT * FROM kanban_cards WHERE id = ?').get(cardId) as any;
   if (!card || !card.notion_page_id) return;
 
   await notion.pages.update({
