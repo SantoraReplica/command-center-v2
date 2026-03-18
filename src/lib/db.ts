@@ -2,11 +2,13 @@ import Database from 'better-sqlite3';
 import { readFileSync, existsSync, mkdirSync } from 'fs';
 import { join, dirname } from 'path';
 
-const dbPath = process.env.DB_PATH || './data/command-center.db';
+// Use /tmp on Vercel (read-only filesystem except /tmp)
+const isVercel = process.env.VERCEL === '1';
+const dbPath = process.env.DB_PATH || (isVercel ? '/tmp/command-center.db' : './data/command-center.db');
 
-// Ensure directory exists
+// Ensure directory exists (only for local development, /tmp always exists on Vercel)
 const dbDir = dirname(dbPath);
-if (!existsSync(dbDir)) {
+if (!isVercel && !existsSync(dbDir)) {
   mkdirSync(dbDir, { recursive: true });
 }
 
