@@ -2,7 +2,7 @@ import { Board } from '@/components/kanban/Board';
 import { BlockerPanel } from '@/components/blockers/BlockerPanel';
 import { CostWidget } from '@/components/widgets/CostWidget';
 import { getDb } from '@/lib/db';
-import { syncFromNotion } from '@/lib/sync';
+import { queryDatabase } from '@/lib/notion';
 
 export const dynamic = 'force-dynamic';
 
@@ -27,21 +27,52 @@ interface Blocker {
   createdAt: string;
 }
 
-export default async function Home() {
-  await syncFromNotion();
-  
-  const db = getDb();
-  
-  const cards = db.prepare(`
-    SELECT id, title, owner, project, milestone, column, 
-           estimated_hours as estimatedHours, 
-           actual_hours as actualHours,
-           blocked
-    FROM kanban_cards 
-    WHERE column != 'done' OR date(updated_at) > date('now', '-7 days')
-    ORDER BY created_at DESC
-  `).all() as Card[];
+const NOTION_TASKS_DB = process.env.NOTION_TASKS_DB_ID;
 
+async function getCardsFromNotion(): Promise<Card[]> {
+  if (!NOTION_TASKS_DB) {
+    console.warn('NOTION_TASKS_DB_ID not set');
+    return [];
+  }
+
+  try {
+    const response = await queryDatabase(NOTION_TASKS_DB);
+    
+    return response.results.map((page: { id: string; properties: Record<string, unknown> }) => {
+      const p = page.properties;
+      const titleProp = p.Name as { title?: { plain_text: string }[] } | undefined;
+      const statusProp = p.Status as { select?: { name: string } } | undefined;
+      const ownerProp = p.Owner as { select?: { name: string } } | undefined;
+      const projectProp = p.Project as { select?: { name: string } } | undefined;
+      const milestoneProp = p.Milestone as { select?: { name: string } } | undefined;
+      const estHoursProp = p['Estimated Hours'] as { number?: number } | undefined;
+      const actualHoursProp = p['Actual Hours'] as { number?: number } | undefined;
+      const blockedProp = p.Blocked as { checkbox?: boolean } | undefined;
+      
+      return {
+        id: page.id,
+        title: titleProp?.title?.[0]?.plain_text || 'Untitled',
+        owner: ownerProp?.select?.name || 'unassigned',
+        project: projectProp?.select?.name || 'general',
+        milestone: milestoneProp?.select?.name,
+        column: (statusProp?.select?.name || 'backlog').toLowerCase().replace(' ', '-'),
+        estimatedHours: estHoursProp?.number,
+        actualHours: actualHoursProp?.number,
+        blocked: blockedProp?.checkbox || false,
+      };
+    });
+  } catch (error) {
+    console.error('Failed to fetch from Notion:', error);
+    return [];
+  }
+}
+
+export default async function Home() {
+  // Fetch directly from Notion (SQLite cache doesn't persist on Vercel)
+  const cards = await getCardsFromNotion();
+  
+  // Blockers still from SQLite (they're created locally)
+  const db = getDb();
   const blockers = db.prepare(`
     SELECT id, type, message, translated_error as translatedError, 
            suggested_fix as suggestedFix, created_at as createdAt
