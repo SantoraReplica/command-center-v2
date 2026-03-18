@@ -55,6 +55,12 @@ export async function GET() {
         percentage: Math.min(Math.round((monthCost / budget) * 100), 100) 
       },
       accuracy
+    }, {
+      headers: {
+        'Cache-Control': 'no-cache, no-store, must-revalidate',
+        'Pragma': 'no-cache',
+        'Expires': '0'
+      }
     });
   } catch (error) {
     console.error('Metrics error:', error);

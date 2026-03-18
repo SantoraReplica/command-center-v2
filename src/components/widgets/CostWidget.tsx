@@ -15,7 +15,7 @@ export function CostWidget() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    fetch('/api/metrics')
+    fetch('/api/metrics?t=' + Date.now(), { cache: 'no-store' })
       .then(r => {
         if (!r.ok) throw new Error(`HTTP ${r.status}`);
         return r.json();
