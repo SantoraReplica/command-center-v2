@@ -19,18 +19,15 @@ export async function GET() {
     
     let totalActualHours = 0;
     let totalEstimatedHours = 0;
-    let completedTasks = 0;
     
     for (const page of response.results) {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const p = (page as any).properties;
       const actual = p['Actual Hours']?.number;
       const estimated = p['Estimated Hours']?.number;
-      const status = p['Status']?.select?.name;
       
       if (actual) totalActualHours += actual;
       if (estimated) totalEstimatedHours += estimated;
-      if (status === 'Done') completedTasks++;
     }
     
     // Calculate accuracy: how close were estimates to actuals
