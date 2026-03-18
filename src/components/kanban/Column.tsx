@@ -1,5 +1,6 @@
 'use client';
 
+import { Droppable } from '@hello-pangea/dnd';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Card } from './Card';
 
@@ -27,11 +28,20 @@ export function Column({ title, id, cards }: ColumnProps) {
           {cards.length}
         </span>
       </div>
-      <ScrollArea className="flex-1 -mx-1 px-1">
-        {cards.map((card) => (
-          <Card key={card.id} {...card} />
-        ))}
-      </ScrollArea>
+      <Droppable droppableId={id}>
+        {(provided) => (
+          <ScrollArea 
+            className="flex-1 -mx-1 px-1"
+            ref={provided.innerRef}
+            {...provided.droppableProps}
+          >
+            {cards.map((card, index) => (
+              <Card key={card.id} {...card} index={index} />
+            ))}
+            {provided.placeholder}
+          </ScrollArea>
+        )}
+      </Droppable>
     </div>
   );
 }

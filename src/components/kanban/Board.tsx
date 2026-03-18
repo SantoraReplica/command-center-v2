@@ -1,5 +1,7 @@
 'use client';
 
+import { useState } from 'react';
+import { DragDropContext, DropResult } from '@hello-pangea/dnd';
 import { Column } from './Column';
 
 const COLUMNS = [
@@ -11,31 +13,54 @@ const COLUMNS = [
   { id: 'done', title: 'Done' },
 ];
 
-interface BoardProps {
-  cards: Array<{
-    id: string;
-    title: string;
-    owner: string;
-    project: string;
-    milestone?: string;
-    column: string;
-    estimatedHours?: number;
-    actualHours?: number;
-    blocked?: boolean;
-  }>;
+interface Card {
+  id: string;
+  title: string;
+  owner: string;
+  project: string;
+  milestone?: string;
+  column: string;
+  estimatedHours?: number;
+  actualHours?: number;
+  blocked?: boolean;
 }
 
-export function Board({ cards }: BoardProps) {
+interface BoardProps {
+  initialCards: Card[];
+}
+
+export function Board({ initialCards }: BoardProps) {
+  const [cards, setCards] = useState(initialCards);
+
+  const handleDragEnd = async (result: DropResult) => {
+    if (!result.destination) return;
+    
+    const { draggableId, destination } = result;
+    const newColumn = destination.droppableId;
+    
+    setCards(cards.map(c => 
+      c.id === draggableId ? { ...c, column: newColumn } : c
+    ));
+    
+    await fetch(`/api/cards/${draggableId}/move`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ column: newColumn })
+    });
+  };
+
   return (
-    <div className="flex gap-4 overflow-x-auto pb-4 h-full">
-      {COLUMNS.map((column) => (
-        <Column
-          key={column.id}
-          title={column.title}
-          id={column.id}
-          cards={cards.filter((c) => c.column === column.id)}
-        />
-      ))}
-    </div>
+    <DragDropContext onDragEnd={handleDragEnd}>
+      <div className="flex gap-4 overflow-x-auto pb-4 h-full">
+        {COLUMNS.map((column) => (
+          <Column
+            key={column.id}
+            title={column.title}
+            id={column.id}
+            cards={cards.filter((c) => c.column === column.id)}
+          />
+        ))}
+      </div>
+    </DragDropContext>
   );
 }
