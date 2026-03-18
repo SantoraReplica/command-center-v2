@@ -1,17 +1,21 @@
 import { Client } from '@notionhq/client';
 
-export const notion = new Client({
-  auth: process.env.NOTION_TOKEN,
-});
+function getClient() {
+  const token = process.env.NOTION_TOKEN;
+  if (!token) {
+    throw new Error('NOTION_TOKEN not set');
+  }
+  return new Client({ auth: token });
+}
 
 export async function getDatabase(databaseId: string) {
-  return notion.databases.retrieve({ database_id: databaseId });
+  return getClient().databases.retrieve({ database_id: databaseId });
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export async function queryDatabase(databaseId: string, filter?: any) {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  return (notion as any).databases.query({
+  return (getClient() as any).databases.query({
     database_id: databaseId,
     filter,
   });
@@ -19,7 +23,7 @@ export async function queryDatabase(databaseId: string, filter?: any) {
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export async function createPage(databaseId: string, properties: any) {
-  return notion.pages.create({
+  return getClient().pages.create({
     parent: { database_id: databaseId },
     properties,
   });
@@ -27,7 +31,7 @@ export async function createPage(databaseId: string, properties: any) {
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export async function updatePage(pageId: string, properties: any) {
-  return notion.pages.update({
+  return getClient().pages.update({
     page_id: pageId,
     properties,
   });
