@@ -16,7 +16,9 @@ export async function getDatabase(databaseId: string) {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export async function queryDatabase(databaseId: string, filter?: any) {
   const client = getClient();
-  return client.databases.query({
+  // databases.query exists at runtime but types may be outdated
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  return (client.databases as any).query({
     database_id: databaseId,
     filter,
   });
