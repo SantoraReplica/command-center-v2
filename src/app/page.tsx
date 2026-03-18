@@ -27,7 +27,7 @@ interface Blocker {
   createdAt: string;
 }
 
-const NOTION_TASKS_DB = process.env.NOTION_TASKS_DB_ID;
+const NOTION_TASKS_DB = process.env.NOTION_TASKS_DB_ID?.trim();
 
 async function getCardsFromNotion(): Promise<Card[]> {
   if (!NOTION_TASKS_DB) {

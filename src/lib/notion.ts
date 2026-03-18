@@ -1,7 +1,7 @@
 import { Client } from '@notionhq/client';
 
 function getClient() {
-  const token = process.env.NOTION_TOKEN;
+  const token = process.env.NOTION_TOKEN?.trim();
   if (!token) {
     throw new Error('NOTION_TOKEN not set');
   }

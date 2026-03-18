@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { queryDatabase } from '@/lib/notion';
 
 export async function GET() {
-  const dbId = process.env.NOTION_TASKS_DB_ID;
+  const dbId = process.env.NOTION_TASKS_DB_ID?.trim();
   const hasToken = !!process.env.NOTION_TOKEN;
   
   try {
