@@ -9,7 +9,13 @@ export async function syncFromNotion() {
     return;
   }
 
-  const response = await queryDatabase(NOTION_TASKS_DB);
+  if (!process.env.NOTION_TOKEN) {
+    console.warn('NOTION_TOKEN not set, skipping sync');
+    return;
+  }
+
+  try {
+    const response = await queryDatabase(NOTION_TASKS_DB);
 
   for (const page of response.results) {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -49,7 +55,11 @@ export async function syncFromNotion() {
     ON CONFLICT(id) DO UPDATE SET last_notion_sync = excluded.last_notion_sync
   `).run();
 
-  console.log(`Synced ${response.results.length} tasks from Notion`);
+    console.log(`Synced ${response.results.length} tasks from Notion`);
+  } catch (error) {
+    console.error('Notion sync failed:', error);
+    // Don't throw - let page render with local data
+  }
 }
 
 export async function syncToNotion(cardId: string) {
