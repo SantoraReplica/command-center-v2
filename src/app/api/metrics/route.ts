@@ -6,7 +6,10 @@ export const dynamic = 'force-dynamic';
 const NOTION_TASKS_DB = process.env.NOTION_TASKS_DB_ID?.trim();
 
 export async function GET() {
+  console.log('NOTION_TASKS_DB_ID:', NOTION_TASKS_DB ? 'set' : 'missing');
+  
   if (!NOTION_TASKS_DB) {
+    console.log('Returning fallback - no DB ID');
     return NextResponse.json({
       today: { cost: 0, hours: 0 },
       month: { cost: 0, budget: 500, percentage: 0 },
@@ -16,6 +19,7 @@ export async function GET() {
 
   try {
     const response = await queryDatabase(NOTION_TASKS_DB);
+    console.log('Notion returned', response.results.length, 'tasks');
     
     let totalActualHours = 0;
     let totalEstimatedHours = 0;

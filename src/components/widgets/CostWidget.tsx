@@ -12,14 +12,26 @@ interface Metrics {
 
 export function CostWidget() {
   const [metrics, setMetrics] = useState<Metrics | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     fetch('/api/metrics')
-      .then(r => r.json())
-      .then(setMetrics);
+      .then(r => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.json();
+      })
+      .then(data => {
+        console.log('Metrics loaded:', data);
+        setMetrics(data);
+      })
+      .catch(err => {
+        console.error('Failed to load metrics:', err);
+        setError(err.message);
+      });
   }, []);
 
-  if (!metrics) return <div>Loading...</div>;
+  if (error) return <div className="text-red-500 text-xs">Error: {error}</div>;
+  if (!metrics) return <div className="text-muted-foreground text-sm">Loading...</div>;
 
   return (
     <Card>
