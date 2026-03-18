@@ -2,32 +2,51 @@ import Database from 'better-sqlite3';
 import { readFileSync, existsSync, mkdirSync } from 'fs';
 import { join, dirname } from 'path';
 
-// Use /tmp on Vercel (read-only filesystem except /tmp)
-const isVercel = process.env.VERCEL === '1';
-const dbPath = process.env.DB_PATH || (isVercel ? '/tmp/command-center.db' : './data/command-center.db');
+let db: Database.Database | null = null;
 
-// Ensure directory exists (only for local development, /tmp always exists on Vercel)
-const dbDir = dirname(dbPath);
-if (!isVercel && !existsSync(dbDir)) {
-  mkdirSync(dbDir, { recursive: true });
+function getDbPath(): string {
+  const isVercel = process.env.VERCEL === '1';
+  return process.env.DB_PATH || (isVercel ? '/tmp/command-center.db' : './data/command-center.db');
 }
 
-export const db = new Database(dbPath);
-db.pragma('journal_mode = WAL');
-
-// Initialize schema if tables don't exist
-try {
-  const schema = readFileSync(join(process.cwd(), 'src/lib/schema.sql'), 'utf8');
-  db.exec(schema);
-} catch (e) {
-  console.warn('Schema initialization warning:', e);
+function ensureDir(dbPath: string) {
+  const isVercel = process.env.VERCEL === '1';
+  const dbDir = dirname(dbPath);
+  if (!isVercel && !existsSync(dbDir)) {
+    mkdirSync(dbDir, { recursive: true });
+  }
 }
+
+function initDb(): Database.Database {
+  const dbPath = getDbPath();
+  ensureDir(dbPath);
+  
+  const database = new Database(dbPath);
+  database.pragma('journal_mode = WAL');
+  
+  // Initialize schema
+  try {
+    const schema = readFileSync(join(process.cwd(), 'src/lib/schema.sql'), 'utf8');
+    database.exec(schema);
+  } catch (e) {
+    console.warn('Schema initialization warning:', e);
+  }
+  
+  return database;
+}
+
+export function getDb(): Database.Database {
+  if (!db) {
+    db = initDb();
+  }
+  return db;
+}
+
+// For backward compatibility
+export { getDb as db };
 
 export function initSchema() {
+  const db = getDb();
   const schema = readFileSync(join(process.cwd(), 'src/lib/schema.sql'), 'utf8');
   db.exec(schema);
-}
-
-export function getDb() {
-  return db;
 }

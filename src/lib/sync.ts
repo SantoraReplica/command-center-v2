@@ -1,4 +1,4 @@
-import { db } from './db';
+import { getDb } from './db';
 import { queryDatabase, updatePage } from './notion';
 
 const NOTION_TASKS_DB = process.env.NOTION_TASKS_DB_ID;
@@ -33,7 +33,7 @@ export async function syncFromNotion() {
       source: 'notion',
     };
 
-    const stmt = db.prepare(`
+    const stmt = getDb().prepare(`
       INSERT INTO kanban_cards (id, title, description, owner, project, milestone, column, notion_page_id, source)
       VALUES (@id, @title, @description, @owner, @project, @milestone, @column, @notion_page_id, @source)
       ON CONFLICT(id) DO UPDATE SET
@@ -49,7 +49,7 @@ export async function syncFromNotion() {
     stmt.run(card);
   }
 
-  db.prepare(`
+  getDb().prepare(`
     INSERT INTO sync_state (id, last_notion_sync)
     VALUES (1, CURRENT_TIMESTAMP)
     ON CONFLICT(id) DO UPDATE SET last_notion_sync = excluded.last_notion_sync
@@ -64,7 +64,7 @@ export async function syncFromNotion() {
 
 export async function syncToNotion(cardId: string) {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const card = db.prepare('SELECT * FROM kanban_cards WHERE id = ?').get(cardId) as any;
+  const card = getDb().prepare('SELECT * FROM kanban_cards WHERE id = ?').get(cardId) as any;
   if (!card || !card.notion_page_id) return;
 
   await updatePage(card.notion_page_id, {
